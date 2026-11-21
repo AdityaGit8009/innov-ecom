@@ -40,16 +40,14 @@ The site also contains company, service, training, and project-related pages, ma
 | 🧑‍💼 Administration | Dedicated `admin/` directory |
 | 🏢 Business content | About, services, technology, training, projects, and contact pages |
 
-### Customer journey
+### Follow an order through the source
 
-```mermaid
-flowchart LR
-    A[Browse Products] --> B[View Product]
-    B --> C[Cart / Wishlist]
-    C --> D[Checkout]
-    D --> E[Place Order]
-    E --> F[Order Details / Tracking]
-```
+| Step | What happens | Source |
+| --- | --- | --- |
+| Cart | A customer can add both products and projects. Each cart row's `item_type` determines where its price and title come from. | [Cart](cart.php) |
+| Checkout | The signed-in customer selects an address and a payment method. Checkout saves both selections in the session and opens the order review page. | [Checkout](checkout.php) |
+| Order review | Cash on delivery submits directly to the order handler. Online payment first requests a Razorpay order and opens Razorpay Checkout. | [Order review](place_order.php) · [Razorpay order creation](razorpay_create_order.php) |
+| Confirmation and history | Both paths submit to the same handler. Customers can open order details and invoices from their order history. | [Order handler](place_order_action.php) · [Order history](orders.php) |
 
 ## 🧰 Technology Stack
 
@@ -57,7 +55,7 @@ flowchart LR
 | --- | --- |
 | Server-side | Core PHP |
 | Database access | PHP MySQLi |
-| Database | MySQL / MariaDB-compatible configuration |
+| Database | MySQL via MySQLi. The bundled export uses `utf8mb4_0900_ai_ci` and `utf8mb4_unicode_ci`. |
 | Frontend | HTML, CSS, JavaScript |
 | Dynamic requests | PHP AJAX endpoints |
 | Payment integration | Razorpay-related server endpoint |
@@ -106,8 +104,8 @@ The tree is selective, highlighting principal modules rather than every file.
 
 ### Prerequisites
 
-- PHP and Apache (for example, through **XAMPP** on Windows)
-- MySQL or MariaDB
+- PHP with MySQLi and Apache (for example, through **XAMPP** on Windows)
+- A local MySQL-compatible server that supports the export's collations
 - A web browser
 - Git (optional, for cloning)
 
@@ -135,33 +133,23 @@ Copy or clone the project there and configure appropriate file ownership/permiss
 
 ### 3. Create a local database
 
-Use phpMyAdmin or the MySQL CLI:
+Use phpMyAdmin or the MySQL CLI to create a disposable development database.
 
 ```sql
-CREATE DATABASE spiinnovation
+CREATE DATABASE spiinnovation_dev
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
 ```
 
-The connection code uses `spiinnovation` as its default database name. If the `database/` directory contains the SQL schema or a suitable export, import it into the database; creating an empty database alone is **not sufficient** to populate the application tables.
+The base export is `database/spiinnovation (3).sql`. It includes `DROP TABLE` statements and stored rows. For a clean development setup, load the table definitions into the new database and use synthetic customer and order data.
+
+The export predates the shared cart for products and projects. Checkout reads `cart.item_type` and `projects.price`. Apply the missing column definitions from the project/cart update to your local schema before testing checkout. A separate update defines refund and SEO fields. [Project and cart schema changes](z_update_db.php) · [Refund and SEO schema changes](z_update_db_advanced.php)
 
 ### 4. Set up the database connection
 
-The existing `config/db.php` supports an optional local configuration file **or** environment variables. Create `config/config.local.php` locally:
+Copy `config/config.local.example.php` to `config/config.local.php` and fill in the credentials for your local database account. Set `db_name` to `spiinnovation_dev` if you used the name above. Keep the copy out of Git. [Local configuration example](config/config.local.example.php)
 
-```php
-<?php
-return [
-    'db_host' => 'localhost',
-    'db_user' => 'root',
-    'db_pass' => '',
-    'db_name' => 'spiinnovation',
-];
-```
-
-Alternatively, configure `DB_HOST`, `DB_USER`, `DB_PASS`, and `DB_NAME` as environment variables. Avoid committing your local configuration or secrets to Git.
-
-> **Security:** Use a dedicated database account with minimal permissions outside local development. The empty root password shown above is only a common XAMPP-local example, never a production recommendation.
+When the local file is absent, the connection reads `DB_HOST`, `DB_USER`, `DB_PASS`, and `DB_NAME` from the PHP process environment. The default database name is `spiinnovation`. [Connection bootstrap](config/db.php)
 
 ### 5. Start the local server
 
@@ -173,19 +161,17 @@ http://localhost/innov-ecom/
 
 If the application reports a database connection error, recheck the database service, credentials, and imported schema. Additional payment, email, and integration settings may be required for their respective features.
 
+To check the three checkout scripts offline, run these commands from the repository root. PHP parses each file without opening a database connection or submitting an order.
+
+```sh
+php -l checkout.php
+php -l place_order.php
+php -l place_order_action.php
+```
+
 ## 💳 Payment Integration
 
-The repository contains `razorpay_create_order.php`, indicating a Razorpay payment-order integration point.
-
-Before testing payments:
-
-1. Review how credentials are loaded and ensure keys are not hardcoded or committed.
-2. Use Razorpay **test mode** and sandbox credentials.
-3. Review server-side payment verification and order-state transitions.
-4. Never mark orders paid solely from a browser callback.
-5. Configure HTTPS and secure webhook verification before production use.
-
-**No live payment readiness or successful end-to-end payment test is claimed here.**
+The online path uses PHP's cURL extension to create a Razorpay order and saves its ID in the session. When Razorpay Checkout returns, the order handler checks the order ID against the session and verifies the payment signature. Use Razorpay test-mode credentials when exercising this flow locally. [Create a Razorpay order](razorpay_create_order.php) · [Verify the payment response](place_order_action.php)
 
 ## 🔐 Security & Deployment Checklist
 
@@ -226,8 +212,7 @@ For Apache deployment, point the site document root at the intended PHP applicat
 These are **suggestions**, not statements that the features are already implemented:
 
 - [ ] Add automated PHP tests and CI checks.
-- [ ] Document database schema and provide safe seed/demo data.
-- [ ] Introduce a `.env.example` or documented configuration sample.
+- [ ] Add a schema-only development export and synthetic example records.
 - [ ] Add screenshots of the storefront, cart, checkout, and admin dashboard.
 - [ ] Formalize API endpoint documentation and response formats.
 - [ ] Audit and strengthen security before public production use.
