@@ -1,6 +1,5 @@
 User-agent: *
 Allow: /
 Disallow: /admin/
-Disallow: /ajax/
+Disallow: /AJAX/
 Disallow: /config/
-Sitemap: https://yourdomain.com/sitemap.xml

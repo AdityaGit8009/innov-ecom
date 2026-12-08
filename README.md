@@ -194,6 +194,8 @@ Before deploying publicly, review and address the following:
 
 For Apache deployment, point the site document root at the intended PHP application directory, enable PHP and the required PHP extensions, and configure your database environment securely. Review the public accessibility of paths including `config/`, `database/`, and `uploads/`.
 
+Before publishing `sitemap.xml`, replace the example domain with the public HTTPS origin of the storefront. Then add that public sitemap URL to `robots.txt`.
+
 ## 🧪 Suggested Test Scenarios
 
 | Test area | Scenarios |
