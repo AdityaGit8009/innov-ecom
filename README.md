@@ -245,3 +245,11 @@ No license is assumed by this README. Check the repository for an explicit `LICE
 ⭐ If you find the repository useful, consider starring it.
 
 </div>
+
+## Cart pricing browser demo
+
+[Open the live demo](https://adityagit-innov-ecom-cart-pricing.vercel.app)
+
+Run `php tools/build-pricing-demo.php > pricing-demo.html` from the repository root in a UTF-8 shell, then open the generated HTML. The build calls the existing `ecom_cart_totals` helper for the sample cart. The preview shows fictional item totals and sample delivery charges.
+
+The complete storefront requires PHP configuration, MySQL, and the application’s private runtime configuration. Configure payments separately through the supported gateway.
